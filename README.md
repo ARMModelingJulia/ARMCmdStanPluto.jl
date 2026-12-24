@@ -1,5 +1,6 @@
 # ARMCmdStanPluto.jl
 
+![Lifecycle](https://img.shields.io/badge/lifecycle-active-green.svg)
 [![Notebooks](https://github.com/ARMModelingJulia/ARMCmdStanPluto.jl/actions/workflows/Notebooks.yml/badge.svg)](https://github.com/ARMModelingJulia/ARMCmdStanPluto.jl/actions/workflows/Notebooks.yml)
 
 ## Purpose
@@ -8,7 +9,7 @@ This project contains Pluto notebooks with Julia versions of the examples in ["D
 
 The notebooks use Stan (the `cmdstan` executable) through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl). Support functions and datasets come from [ARMModeling.jl](https://github.com/ARMModelingJulia/ARMModeling.jl), which is loaded by [ARMCmdStanPlutoSupport.jl](https://github.com/ARMModelingJulia/ARMCmdStanPlutoSupport.jl). Plots use (Cairo)Makie.jl; least squares and maximum likelihood fits use GLM.jl and MixedModels.jl.
 
-This is work in progress: [`docs/Todo.md`](docs/Todo.md) lists what is there, what is missing and how the results compare with the R scripts.
+This is work in progress: [`docs/Todo.md`](docs/Todo.md) lists what is there, what is missing and how the results compare with the R scripts. A summary is in ARMModeling.jl's documentation: [Results per chapter](https://armmodelingjulia.github.io/ARMModeling.jl/dev/results/).
 
 ## Usage
 
@@ -57,7 +58,7 @@ $ julia --project=. test/runtests.jl
 $ ARM_NOTEBOOKS="ARM/03,ARM/12" julia --project=. test/runtests.jl
 ```
 
-`ARM_NOTEBOOKS` selects notebooks, `ARM_NTASKS` sets how many run at once (default 4) and `ARM_TIMEOUT` the seconds allowed per notebook (default 1200).
+`ARM_NOTEBOOKS` selects notebooks, `ARM_NTASKS` sets how many run at once (default 4) and `ARM_TIMEOUT` the seconds allowed per notebook (default 1200). [Testing the notebooks](https://armmodelingjulia.github.io/ARMModeling.jl/dev/testing/) has more examples.
 
 ## License
 

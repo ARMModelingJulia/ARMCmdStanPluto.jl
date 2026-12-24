@@ -4,7 +4,7 @@ The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOthe
 
 The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-1, lme4). They were not compared with the printed book page by page.
 
-The comparison of the Stan models with the reference estimates is on ARMModeling.jl's page [Results per chapter](https://github.com/ARMModelingJulia/ARMModeling.jl/blob/main/docs/src/results.md).
+The comparison of the Stan models with the reference estimates is on ARMModeling.jl's page [Results per chapter](https://armmodelingjulia.github.io/ARMModeling.jl/dev/results/).
 
 ## Agrees with R
 
