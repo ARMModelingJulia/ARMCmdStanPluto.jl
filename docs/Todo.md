@@ -1,6 +1,6 @@
 # Todo: state of the notebooks
 
-The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 to 10 are new.
+The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 to 10 and 16 are new.
 
 The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-1, lme4). They were not compared with the printed book page by page.
 
@@ -17,8 +17,9 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - [x] 8: the regressions; with replicated data, the share of simulations with more zeros than the roach data (0.18 for the `quasipoisson` model) and the changes of direction in the unemployment series (23, 0.96).
 - [x] 9: all regressions, and the average treatment effect in grade 4.
 - [x] 10: the regression discontinuity models, the instrumental variables estimates and their adjusted standard errors (computed as in the script; `tsls` was not run).
-- [x] 12: complete pooling, no pooling, partial pooling without and with `floor`, and with uranium.
-- [x] 13: varying intercepts and slopes, without and with uranium.
+- [x] 12: complete pooling, no pooling, partial pooling without and with `floor`, and with uranium; the predictions of section 12.8.
+- [x] 13: varying intercepts and slopes, without and with uranium; the earnings models by ethnicity, and the flight simulator data.
+- [x] 16: the radon models and the predictions of section 16.6.
 
 ## Corrected
 
@@ -37,16 +38,17 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - 6: the police stops and the storable votes are not available. The notebook has the roach data of chapter 8 and simulated votes instead.
 - 10: the birth weight data are not available. Section 10.3 has simulated data instead.
 - 5, appendix A: the Stan model has `normal(0, 1)` priors. The estimates are close to those of `glm`.
-- 12, 13: the Stan models have weak priors where the book's Bugs models have flat ones. The estimates are close to those of `lmer`.
+- 13: the earnings models with four ethnic groups have a singular fit in `lmer` and MixedModels.jl (a correlation of -1 or 1). The Stan models don't, and depend on the priors for the standard deviations.
+- 16: in Stan instead of Bugs. The script of section 16.5 uses `winter` without defining it; the notebook defines it from the month of the measurement.
+- 12, 13: some Stan models have weak priors where the book's Bugs models have flat ones. The estimates are close to those of `lmer`.
 
 ## Still to write
 
 - [ ] 2: weighted averages and the interval for a ratio by simulation (`2.3_CI.R`).
-- [ ] 12: figures 12.5 and 12.6, and sections 12.6 and 12.8.
-- [ ] 13: figures 13.1 and 13.2, the Stan versions of the models with varying slopes, and sections 13.4 and 13.5.
+- [ ] 13: the Latin square data of figure 13.12.
 - [ ] 9: figures 9.10 and 9.11 (no R script).
 - [ ] 10: figures 10.3 to 10.5 (birth weight data).
-- [ ] Chapters 11, 14 and 16 to 25 have no notebook yet.
+- [ ] Chapters 11, 14, 15 and 17 to 25 have no notebook yet.
 
 ## Before the first registration
 

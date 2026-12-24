@@ -1,29 +1,8 @@
 ### A Pluto.jl notebook ###
-# v0.19.36
+# v0.19.38
 
 using Markdown
 using InteractiveUtils
-
-# ╔═╡ 5084b8f0-65ac-4704-b1fc-2a9008132bd7
-using Pkg
-
-# ╔═╡ d7753cf6-7452-421a-a3ec-76e07646f808
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ 550371ad-d411-4e66-9d63-7329322c6ea1
-begin
-    # Specific to this notebook
-    using GLM
-    using Statistics
-	using MixedModels
-
-    # Graphics related
-    using CairoMakie
-    using AlgebraOfGraphics
-    
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ eb7ea04a-da52-4e69-ac3e-87dc7f014652
 md"## 12-Multilevel linear models: the basics."
@@ -45,6 +24,27 @@ html"""
 
 # ╔═╡ 4755dab0-d228-41d3-934a-56f2863a5652
 md"###### A typical set of Julia packages to include in notebooks."
+
+# ╔═╡ 5084b8f0-65ac-4704-b1fc-2a9008132bd7
+using Pkg
+
+# ╔═╡ d7753cf6-7452-421a-a3ec-76e07646f808
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ 550371ad-d411-4e66-9d63-7329322c6ea1
+begin
+    # Specific to this notebook
+    using GLM
+    using Statistics
+	using MixedModels
+
+    # Graphics related
+    using CairoMakie
+    using AlgebraOfGraphics
+    
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ e157be84-f554-4e02-924b-f60334ab50bf
 md"### 12.2 Partial pooling with no predictor."
@@ -146,7 +146,6 @@ let
 	global partial_pooling_no_predictor_ndf = posterior_df(partial_pooling_no_predictor_fit; nested=true)
 	fit_summary(partial_pooling_no_predictor_fit)
 end
-
 
 # ╔═╡ ee748d03-fefc-4d9c-9523-325b94958ef9
 let
@@ -538,6 +537,136 @@ let
 	fit_summary(y_x_fit)
 end
 
+# ╔═╡ db1cb576-6687-53bd-b3d0-570e1ef4a7ff
+md"### 12.6 Group-level predictors."
+
+# ╔═╡ bcf8a5b7-3e8b-586d-8611-4d440e88d689
+md"The soil uranium in the county is a predictor for the county intercepts. This is `full_model` above, now in Stan. The county intercepts are `a[j] ~ normal(g_0 + g_1 * u[j], sigma_a)`. The program writes them as `g_0 + g_1 * u[j] + sigma_a * eta[j]`, with standard normal `eta[j]`. That is the same model, but it samples much better because `sigma_a` is small. In 12 runs, the direct form had R_hat values up to 1.1, and this form none above 1.01. There are no explicit priors on the other parameters, so they have flat priors."
+
+# ╔═╡ cd6c7b85-d4e5-5bfb-b24d-a1abccba41ad
+counties = minnesota_radon().counties
+
+# ╔═╡ 4919b1c2-a720-5cf3-bd71-1254c14aac02
+radon_u_stan = "
+data {
+	int<lower=1> N;
+	int<lower=1> J;                          // number of counties
+	array[N] int<lower=1, upper=J> county;
+	vector[N] x;                             // floor
+	vector[J] u;                             // log uranium of the counties
+	vector[N] y;
+}
+parameters {
+	real b;
+	real g_0;
+	real g_1;
+	real<lower=0> sigma_a;
+	real<lower=0> sigma_y;
+	vector[J] eta;                           // standardized county errors
+}
+transformed parameters {
+	vector[J] a = g_0 + g_1 * u + sigma_a * eta;
+}
+model {
+	eta ~ std_normal();                      // so a ~ normal(g_0 + g_1 * u, sigma_a)
+	y ~ normal(a[county] + b * x, sigma_y);
+}";
+
+# ╔═╡ 2f02777b-e5ed-56e7-ba23-03650c1b41bd
+radon_u_sm = StanModel("radon_u", radon_u_stan);
+
+# ╔═╡ 616e7fcc-53ce-59c5-b767-ebdda74fc21e
+begin
+	fit_u = stan(radon_u_sm, Sample(); data=(N=nrow(radon), J=nrow(counties), county=radon.county_no,
+		x=radon.floor, u=counties.log_uranium, y=radon.log_radon))
+	post_u = posterior_df(fit_u)
+	compare_estimates(full_model, post_u, [:g_0, :b, :g_1])
+end
+
+# ╔═╡ 643c5ed3-331c-58c9-99ea-be33b08b038d
+model_summary(post_u, [:g_0, :g_1, :b, :sigma_a, :sigma_y])
+
+# ╔═╡ e40281cd-3f6f-5121-bb03-7c1997b3edc8
+md"The variation between the counties is now much smaller: `sigma_a` is about 0.16, and it was about 0.33 without uranium."
+
+# ╔═╡ 3d475a89-e562-5c94-89bf-c9443084f6b9
+a_u = Matrix(post_u[:, ["a.$j" for j in 1:nrow(counties)]]);   # a row per draw, a column per county
+
+# ╔═╡ c2909aa7-546f-58ba-b6d1-e82d198fc96c
+md" ###### Figure 12.5. Partial pooling without (gray) and with (red) the county-level predictor."
+
+# ╔═╡ f41bf0eb-9a89-5927-b308-22dc44291abc
+let
+	f = Figure(; size=default_figure_resolution)
+	x = [-0.1, 1.1]
+	for (i, j) in enumerate(ctys)
+		ax = Axis(f[fldmod1(i, 4)...]; title=counties.name[j], xlabel="floor", ylabel="log radon level", limits=(x..., y_limits...))
+		c = by_county_12_3[j, :]
+		scatter!(ax, jitter.(gdf[j].floor, 0.05), gdf[j].log_radon; color=:black, markersize=6)
+		lines!(ax, x, c.alpha_partial_pool .+ c.beta_partial_pool .* x; color=:gray)
+		lines!(ax, x, mean(a_u[:, j]) .+ mean(post_u.b) .* x; color=:darkred, linewidth=2)
+	end
+	f
+end
+
+# ╔═╡ 0ea78201-1af3-5492-b747-e22f42d45d4f
+md" ###### Figure 12.6. The county intercepts, with one standard deviation, against the uranium level."
+
+# ╔═╡ 1c1409e2-2030-5f14-b1bc-2bd8f13a668a
+let
+	f = Figure(; size=(800, 500))
+	ax = Axis(f[1, 1]; xlabel="County-level uranium measure (log)", ylabel="Regression intercept")
+	u = counties.log_uranium
+	a_mean, a_sd = vec(mean(a_u; dims=1)), vec(std(a_u; dims=1))
+	rangebars!(ax, u, a_mean .- a_sd, a_mean .+ a_sd; color=:gray)
+	scatter!(ax, u, a_mean; color=:black, markersize=7)
+	lines!(ax, collect(extrema(u)), mean(post_u.g_0) .+ mean(post_u.g_1) .* collect(extrema(u)); color=:darkred)
+	f
+end
+
+# ╔═╡ c794fa8e-f215-5a24-af88-1bb9ea355c4f
+md"### 12.8 Predictions for new observations and new groups."
+
+# ╔═╡ cef6f4cb-8ccd-5a66-ae4f-eb52529a516f
+md"The script starts with the election forecast of section 7.3, which is in the notebook of chapter 7. The predictions below use the posterior draws, so they include the uncertainty in all parameters. The script keeps the parameters fixed at their estimates."
+
+# ╔═╡ a0877d21-98cb-5156-a83c-4ee8203fc309
+md" ##### A new house without basement (`x = 1`) in county 26, Hennepin: quantiles of the log radon level, and the average radon level."
+
+# ╔═╡ 3413de62-3931-5b6f-a0d4-3de3ba474b65
+begin
+	Random.seed!(128)
+	log_radon_26 = rand.(Normal.(a_u[:, 26] .+ post_u.b, post_u.sigma_y))
+	(quantiles=round.(quantile(log_radon_26, [0.25, 0.5, 0.75]); digits=2), mean_radon=round(mean(exp.(log_radon_26)); digits=2))
+end
+
+# ╔═╡ 1710567c-2864-5ff3-88bd-9ce00ee17a8e
+md" ##### A new house without basement in a new county with an average uranium level. First a new county intercept, then a new measurement."
+
+# ╔═╡ c822cde9-b6ad-5d5a-a131-4a1bbc5744dd
+let
+	Random.seed!(129)
+	a_new = rand.(Normal.(post_u.g_0 .+ post_u.g_1 .* mean(counties.log_uranium), post_u.sigma_a))
+	log_radon_new = rand.(Normal.(a_new .+ post_u.b, post_u.sigma_y))
+	(quantiles=round.(quantile(log_radon_new, [0.25, 0.5, 0.75]); digits=2),
+		radon_quantiles=round.(quantile(exp.(log_radon_new), [0.25, 0.5, 0.75]); digits=2))
+end
+
+# ╔═╡ b3a91c4d-d35a-5c75-b296-7ce8f70d8950
+md" ##### Nonlinear predictions: the average radon level of the houses in Hennepin county, if 90% of them have a basement."
+
+# ╔═╡ 565cffd4-2cb7-58e9-94a5-618060079501
+let
+	Random.seed!(130)
+	basement = mean(exp.(rand.(Normal.(a_u[:, 26], post_u.sigma_y))))
+	no_basement = mean(exp.(log_radon_26))
+	(basement=round(basement; digits=2), no_basement=round(no_basement; digits=2),
+		all_houses=round(0.9 * basement + 0.1 * no_basement; digits=2))
+end
+
+# ╔═╡ 2f2385b9-bcbc-5f2f-8bc5-d29eb518f208
+md"The script has the average with a basement in both terms of the last sum, which must be a typing error."
+
 # ╔═╡ Cell order:
 # ╟─eb7ea04a-da52-4e69-ac3e-87dc7f014652
 # ╟─cf39df58-3371-4535-88e4-f3f6c0404500
@@ -609,3 +738,25 @@ end
 # ╠═0cc51876-d096-41f2-a8aa-463b1196cc68
 # ╠═e87a5387-cd29-4589-8cf2-040380979c6b
 # ╠═7b939f71-76a4-43c8-a32e-f2e085dacc0c
+# ╟─db1cb576-6687-53bd-b3d0-570e1ef4a7ff
+# ╟─bcf8a5b7-3e8b-586d-8611-4d440e88d689
+# ╠═cd6c7b85-d4e5-5bfb-b24d-a1abccba41ad
+# ╠═4919b1c2-a720-5cf3-bd71-1254c14aac02
+# ╠═2f02777b-e5ed-56e7-ba23-03650c1b41bd
+# ╠═616e7fcc-53ce-59c5-b767-ebdda74fc21e
+# ╠═643c5ed3-331c-58c9-99ea-be33b08b038d
+# ╟─e40281cd-3f6f-5121-bb03-7c1997b3edc8
+# ╠═3d475a89-e562-5c94-89bf-c9443084f6b9
+# ╟─c2909aa7-546f-58ba-b6d1-e82d198fc96c
+# ╠═f41bf0eb-9a89-5927-b308-22dc44291abc
+# ╟─0ea78201-1af3-5492-b747-e22f42d45d4f
+# ╠═1c1409e2-2030-5f14-b1bc-2bd8f13a668a
+# ╟─c794fa8e-f215-5a24-af88-1bb9ea355c4f
+# ╟─cef6f4cb-8ccd-5a66-ae4f-eb52529a516f
+# ╟─a0877d21-98cb-5156-a83c-4ee8203fc309
+# ╠═3413de62-3931-5b6f-a0d4-3de3ba474b65
+# ╟─1710567c-2864-5ff3-88bd-9ce00ee17a8e
+# ╠═c822cde9-b6ad-5d5a-a131-4a1bbc5744dd
+# ╟─b3a91c4d-d35a-5c75-b296-7ce8f70d8950
+# ╠═565cffd4-2cb7-58e9-94a5-618060079501
+# ╟─2f2385b9-bcbc-5f2f-8bc5-d29eb518f208

@@ -1,29 +1,8 @@
 ### A Pluto.jl notebook ###
-# v1.1.0
+# v0.19.38
 
 using Markdown
 using InteractiveUtils
-
-# ╔═╡ 5084b8f0-65ac-4704-b1fc-2a9008132bd7
-using Pkg
-
-# ╔═╡ d7753cf6-7452-421a-a3ec-76e07646f808
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ 550371ad-d411-4e66-9d63-7329322c6ea1
-begin
-    # Specific to this notebook
-    using GLM
-    using Statistics
-	using MixedModels
-
-    # Graphics related
-    using CairoMakie
-    using AlgebraOfGraphics
-    
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ eb7ea04a-da52-4e69-ac3e-87dc7f014652
 md"## 13-Multilevel linear models: varying slopes, non-nested models, and other complexities."
@@ -45,6 +24,27 @@ html"""
 
 # ╔═╡ 4755dab0-d228-41d3-934a-56f2863a5652
 md"###### A typical set of Julia packages to include in notebooks."
+
+# ╔═╡ 5084b8f0-65ac-4704-b1fc-2a9008132bd7
+using Pkg
+
+# ╔═╡ d7753cf6-7452-421a-a3ec-76e07646f808
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ 550371ad-d411-4e66-9d63-7329322c6ea1
+begin
+    # Specific to this notebook
+    using GLM
+    using Statistics
+	using MixedModels
+
+    # Graphics related
+    using CairoMakie
+    using AlgebraOfGraphics
+    
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ e157be84-f554-4e02-924b-f60334ab50bf
 md"### 13.1 Varying intercepts and slopes."
@@ -176,7 +176,6 @@ let
 	fit_summary(m0_fit)
 end
 
-
 # ╔═╡ 144f7ad7-c18a-446c-a67c-de677c71baf9
 sel_ctys = fit_summary(m0_fit, [:a])[ctys, :]
 
@@ -215,7 +214,6 @@ ranef(m1)
 # ╔═╡ dd6cb0bb-6184-43d3-8325-120305ad32aa
 m3 = fit(MixedModel, @formula(log_radon ~ floor + (1 + floor|county)), radon; REML=true)
 
-
 # ╔═╡ e980df72-445a-490b-a71b-f96af895a94b
 print(m3)
 
@@ -252,8 +250,422 @@ print(m4)
 # ╔═╡ c62f1f59-7658-4146-81fe-74164410b87d
 ranef(m4)
 
-# ╔═╡ 2f41ecfe-db40-4f7e-91bc-3f142ae1d395
+# ╔═╡ 7276b462-30c7-5b51-abc6-84acee0794d6
+md" #### Varying intercepts and slopes in Stan."
 
+# ╔═╡ c5133b57-ea5b-5a52-8cfc-6d3805fed46c
+md"This program is used for `m3`, for `m4`, and for the earnings in section 13.4. The intercepts and slopes of the groups have a bivariate normal distribution, with a correlation. They are written with standard normal `eta`, which samples well when the variation between the groups is small. The standard deviations `sigma_B` have half-normal priors with scale `prior_scale`, and the other parameters flat priors."
+
+# ╔═╡ 5fcee020-725c-57e6-bb11-5d75d8df23ef
+vary_stan = "
+data {
+	int<lower=1> N;
+	int<lower=1> J;                          // number of groups
+	int<lower=1> L;                          // number of group-level predictors, with the constant
+	array[N] int<lower=1, upper=J> group;
+	vector[N] x;
+	matrix[J, L] U;                          // group-level predictors; the first column is 1
+	vector[N] y;
+	vector<lower=0>[2] prior_scale;
+}
+parameters {
+	matrix[2, L] G;                          // group-level coefficients, for the intercepts and the slopes
+	vector<lower=0>[2] sigma_B;
+	cholesky_factor_corr[2] R;
+	real<lower=0> sigma_y;
+	matrix[2, J] eta;                        // standardized group errors
+}
+transformed parameters {
+	// B[j] is the intercept and the slope of group j: multivariate normal, with mean U[j] * G'
+	matrix[J, 2] B = U * G' + (diag_pre_multiply(sigma_B, R) * eta)';
+}
+model {
+	to_vector(eta) ~ std_normal();
+	R ~ lkj_corr_cholesky(1);                // uniform correlation
+	sigma_B ~ normal(0, prior_scale);
+	y ~ normal(B[group, 1] + B[group, 2] .* x, sigma_y);
+}
+generated quantities {
+	real rho = R[2, 1];                      // correlation of intercepts and slopes
+}";
+
+# ╔═╡ de41a946-3efc-5bac-bf22-6bc62fb7fe47
+vary_sm = StanModel("vary", vary_stan);
+
+# ╔═╡ 93d4b70f-c051-51b0-a72d-fe5992108ecf
+counties = minnesota_radon().counties
+
+# ╔═╡ 34169857-fde1-5312-a002-600f2adfcf8f
+md" ##### Without group-level predictors, as `m3`."
+
+# ╔═╡ 16404eb1-0d6e-5973-9da1-4eef394c18c1
+begin
+	fit_m3 = stan(vary_sm, Sample(); data=(N=nrow(radon), J=85, L=1, group=radon.county_no, x=radon.floor,
+		U=ones(85, 1), y=radon.log_radon, prior_scale=[1, 1]))
+	post_m3 = posterior_df(fit_m3)
+	compare_estimates(m3, post_m3, ["G.1.1", "G.2.1"])
+end
+
+# ╔═╡ 9129a289-6261-52ce-a768-be78b2c6ca8d
+model_summary(post_m3, ["sigma_B.1", "sigma_B.2", "rho", "sigma_y"])
+
+# ╔═╡ 5e69d7f7-6eb6-582c-8f45-972fd32ec4ab
+md" ###### Figure 13.1. Complete pooling (dashed), no pooling (blue) and partial pooling with varying intercepts and slopes (red)."
+
+# ╔═╡ 14c5f4de-10ff-5a15-ad7d-7e7a817a15b8
+let
+	f = Figure(; size=default_figure_resolution)
+	x = [-0.1, 1.1]
+	y_limits = extrema(radon.log_radon[in.(radon.county_no, Ref(ctys))]) .+ (-0.2, 0.2)
+	for (i, j) in enumerate(ctys)
+		ax = Axis(f[fldmod1(i, 4)...]; title=counties.name[j], xlabel="floor", ylabel="log radon level", limits=(x..., y_limits...))
+		scatter!(ax, jitter.(gdf[j].floor, 0.05), gdf[j].log_radon; color=:black, markersize=6)
+		lines!(ax, x, coef(cp_is_lm)[1] .+ coef(cp_is_lm)[2] .* x; color=:gray, linestyle=:dash)
+		lines!(ax, x, coef(np_is_lm[j])[1] .+ coef(np_is_lm[j])[2] .* x; color=:darkblue)
+		lines!(ax, x, mean(post_m3[!, "B.$j.1"]) .+ mean(post_m3[!, "B.$j.2"]) .* x; color=:darkred, linewidth=2)
+	end
+	f
+end
+
+# ╔═╡ 79f7be21-2682-5dc5-9981-d0602551fa8f
+md" ##### With uranium as a county-level predictor for the intercepts and the slopes, as `m4`."
+
+# ╔═╡ 3a82a302-2893-5a25-9081-78bdc6532910
+begin
+	fit_m4 = stan(vary_sm, Sample(); data=(N=nrow(radon), J=85, L=2, group=radon.county_no, x=radon.floor,
+		U=[ones(85) counties.log_uranium], y=radon.log_radon, prior_scale=[1, 1]))
+	post_m4 = posterior_df(fit_m4)
+	compare_estimates(m4, post_m4, ["G.1.1", "G.1.2", "G.2.1", "G.2.2"])
+end
+
+# ╔═╡ 9065e812-711a-5bec-bd06-00235c308cad
+model_summary(post_m4, ["sigma_B.1", "sigma_B.2", "rho", "sigma_y"])
+
+# ╔═╡ 5185badb-ccad-59e9-9da0-bad2220ef804
+md" ###### Figure 13.2. The intercepts and the slopes of the counties, with one standard deviation, against the uranium level."
+
+# ╔═╡ 31063901-dd0a-53b8-befa-e69ac8fa2c3a
+let
+	f = Figure(; size=(1000, 450))
+	u = counties.log_uranium
+	for (k, title) in enumerate(["Intercepts", "Slopes"])
+		ax = Axis(f[1, k]; title, xlabel="County-level uranium measure (log)", ylabel="Regression $(lowercase(title[1:end-1]))")
+		B = [post_m4[!, "B.$j.$k"] for j in 1:85]
+		rangebars!(ax, u, mean.(B) .- std.(B), mean.(B) .+ std.(B); color=:gray)
+		scatter!(ax, u, mean.(B); color=:black, markersize=7)
+		ends = collect(extrema(u))
+		lines!(ax, ends, mean(post_m4[!, "G.$k.1"]) .+ mean(post_m4[!, "G.$k.2"]) .* ends; color=:darkred)
+	end
+	f
+end
+
+# ╔═╡ 874eb5ba-d22e-552f-871b-bc688cae2ecc
+md"### 13.2 Varying slopes without varying intercepts."
+
+# ╔═╡ 21a9d06b-134c-555e-8bb8-d941859f170a
+md"The script has two formulas without data, for a treatment `T` whose effect varies between groups: `y ~ T + (T - 1 | group)` and `y ~ x + T + (T + x:T - 1 | group)`. In MixedModels.jl, `0 +` leaves out the varying intercept: `@formula(y ~ T + (0 + T | group))`. In Stan, only the slope gets a distribution over the groups."
+
+# ╔═╡ 221430fd-b37a-57f0-8c2c-ebe7fd0e1e2f
+md"### 13.4 Understanding correlations between group-level intercepts and slopes."
+
+# ╔═╡ 905771b3-3580-572a-9240-7c09896c8be1
+md"Log earnings given height, with intercepts and slopes that vary by ethnicity. As in the script, only people with earnings above zero who were born after 1925 are used."
+
+# ╔═╡ 6acfe463-6e65-5079-b59b-9f50197bdb9d
+earnings = let
+	df = CSV.read(arm_datadir("earnings", "heights.csv"), DataFrame; missingstring="NA")
+	df = dropmissing(df, [:earn, :height, :sex, :yearbn])
+	df = df[(df.earn .> 0) .& (df.yearbn .> 25), :]
+	df.log_earn = log.(df.earn)
+	df.c_height = df.height .- mean(df.height)
+	df.eth = [r.race == 2 ? 1 : r.hisp == 1 ? 2 : r.race == 1 ? 3 : 4 for r in eachrow(df)]
+	df.age = 90 .- df.yearbn                          # the survey was in 1990
+	df.age_group = [a < 18 ? missing : a < 35 ? 1 : a < 50 ? 2 : 3 for a in df.age]
+	df
+end
+
+# ╔═╡ bf2540ed-84f4-5ff7-8d35-4fb45dd0c4f5
+begin
+	eth_label = ["blacks", "hispanics", "whites", "others"]
+	age_label = ["age 18-34", "age 35-49", "age 50-64"]
+	combine(groupby(earnings, :eth; sort=true), nrow => :n)
+end
+
+# ╔═╡ a22e92d8-6c3f-57f7-a30a-3dc6af3946c7
+md" ##### Estimates using MixedModels.jl, with height in inches and with height in inches from the mean. With only four groups the estimated correlation ends up at the edge of the possible values: -1 with height in inches, and +1 with height from the mean, where the intercepts hardly vary (standard deviation 0.07). `lmer` gives the same estimates, with a warning (singular fit)."
+
+# ╔═╡ 364549f0-7235-5c1d-8e15-7c2aa1ef3566
+earn_mm = fit(MixedModel, @formula(log_earn ~ height + (1 + height | eth)), earnings; REML=true)
+
+# ╔═╡ 3def352a-d2ec-5322-8c48-a7ff69e6c9d3
+earn_c_mm = fit(MixedModel, @formula(log_earn ~ c_height + (1 + c_height | eth)), earnings; REML=true)
+
+# ╔═╡ 05acb010-62c4-5114-8a3e-df5a1a7c5022
+md" ##### Estimates using Stan, with height from the mean. The posterior distribution averages over the standard deviations and the correlation, so it has no such edge. Four groups say little about them, so the priors matter: half-normal with scale 1 for the intercepts and 0.1 for the slopes. A higher `delta` prevents divergent transitions."
+
+# ╔═╡ 919cd83a-85fa-52f1-b075-a801f87d0143
+begin
+	fit_earn = stan(vary_sm, Sample(; delta=0.99); data=(N=nrow(earnings), J=4, L=1, group=earnings.eth, x=earnings.c_height,
+		U=ones(4, 1), y=earnings.log_earn, prior_scale=[1, 0.1]))
+	post_earn = posterior_df(fit_earn)
+	model_summary(post_earn, ["G.1.1", "G.2.1", "sigma_B.1", "sigma_B.2", "rho", "sigma_y"])
+end
+
+# ╔═╡ a3d73c5f-4c53-5ac8-9e8a-f10d6e3cbf28
+begin
+	# Intercept and slope of each ethnic group, a row per draw: at the mean height, and at height 0
+	b_eth = Matrix(post_earn[:, ["B.$j.2" for j in 1:4]])
+	a_eth = Matrix(post_earn[:, ["B.$j.1" for j in 1:4]])
+	a_eth_0 = a_eth .- b_eth .* mean(earnings.height)
+	DataFrame(group=eth_label, a=vec(mean(a_eth; dims=1)), a_at_height_0=vec(mean(a_eth_0; dims=1)), b=vec(mean(b_eth; dims=1)))
+end
+
+# ╔═╡ 13c3be82-1754-5528-a5e3-e22828d74007
+# Data and lines for each ethnic group, with 20 posterior draws
+function plot_ethnicity(a, height, xlabel)
+	f = Figure(; size=(1200, 350))
+	for j in 1:4
+		ax = Axis(f[1, j]; title=eth_label[j], xlabel, ylabel="log earnings")
+		d = earnings.eth .== j
+		x = collect(extrema(height))
+		scatter!(ax, jitter.(height[d], 0.2), earnings.log_earn[d]; color=:black, markersize=4)
+		for s in 1:200:4000
+			lines!(ax, x, a[s, j] .+ b_eth[s, j] .* x; color=(:gray, 0.5))
+		end
+		lines!(ax, x, mean(a[:, j]) .+ mean(b_eth[:, j]) .* x; color=:darkred)
+		ylims!(ax, extrema(earnings.log_earn)...)
+	end
+	f
+end
+
+# ╔═╡ 3115657f-19a9-526b-80b8-736b5da05c0b
+md" ###### Figure 13.3. The regression lines, with height in inches."
+
+# ╔═╡ f5895bb8-c2cd-5b20-a5cb-820213372c78
+plot_ethnicity(a_eth_0, earnings.height, "height (inches)")
+
+# ╔═╡ fbba354b-6d50-5de0-9776-5b165df49814
+function plot_a_b(a, title)
+	f = Figure(; size=(600, 400))
+	ax = Axis(f[1, 1]; title, xlabel="intercept", ylabel="slope")
+	a_mean, b_mean = vec(mean(a; dims=1)), vec(mean(b_eth; dims=1))
+	scatter!(ax, a_mean, b_mean; color=:black, markersize=6)
+	text!(ax, a_mean, b_mean; text=eth_label, offset=(6, 4))
+	xlims!(ax, minimum(a_mean) - 0.1 * (maximum(a_mean) - minimum(a_mean)), maximum(a_mean) + 0.3 * (maximum(a_mean) - minimum(a_mean)))
+	ylims!(ax, minimum(b_mean) - 0.005, maximum(b_mean) + 0.01)
+	f
+end
+
+# ╔═╡ c5c85b90-4215-5614-846e-d82eec860437
+md" ###### Figure 13.4. The intercepts (at height 0) and slopes are strongly negatively correlated."
+
+# ╔═╡ 777522ea-b527-5134-84eb-dfd0925efa29
+plot_a_b(a_eth_0, "Height in inches")
+
+# ╔═╡ 638f6570-712f-5b7f-a9a1-825b49a9a777
+md" ###### Figure 13.5. The reason: all lines go through the middle of the data, far from height 0. A steeper line must have a lower intercept there."
+
+# ╔═╡ 82650c77-1f96-5144-ad26-ce65c9beda8e
+let
+	f = Figure(; size=(800, 450))
+	ax = Axis(f[1, 1]; xlabel="height (inches)", ylabel="log earnings", limits=(0, 80, nothing, nothing))
+	scatter!(ax, jitter.(earnings.height, 0.2), earnings.log_earn; color=(:gray, 0.5), markersize=4)
+	for (j, color) in enumerate([:black, :darkblue, :darkred, :darkgreen])
+		lines!(ax, [0, 80], mean(a_eth_0[:, j]) .+ mean(b_eth[:, j]) .* [0, 80]; color, label=eth_label[j])
+	end
+	Legend(f[1, 2], ax)
+	f
+end
+
+# ╔═╡ 7e0bfc94-e020-5d0e-9dca-cd376b4383f1
+md" ###### Figure 13.6. The same lines, with height from the mean."
+
+# ╔═╡ 674386b1-1cde-5445-9044-5d99faaffba0
+plot_ethnicity(a_eth, earnings.c_height, "height (inches from mean)")
+
+# ╔═╡ 8041be9f-83fb-57d8-8881-ad0b4dbc7416
+md" ###### Figure 13.7. The intercepts at the mean height and the slopes. The strong negative correlation is gone."
+
+# ╔═╡ f93ec117-4ab9-5451-b3f7-52471aacf596
+plot_a_b(a_eth, "Height in inches from the mean")
+
+# ╔═╡ 626302fa-5804-573f-b173-ccf2384eb642
+md"### 13.5 Non-nested models."
+
+# ╔═╡ af3e3fd0-a8cb-569e-89a6-6f54d90eda74
+md" ##### Flight simulator: the share of pilots who recovered, for 5 treatment groups and 8 scenarios. The groups and the scenarios are not nested: each group flew each scenario."
+
+# ╔═╡ 1d67861c-aff5-5361-a55f-3062e8671ce8
+pilots = let
+	df = dropmissing(CSV.read(arm_datadir("pilots", "pilots.csv"), DataFrame))
+	combine(groupby(df, [:group, :scenario]), :recovered => mean => :y)
+end
+
+# ╔═╡ 0883cdeb-22da-5f41-9a70-57043288cf65
+begin
+	# Groups and scenarios in the order of their average success rate
+	group_names = sort(combine(groupby(pilots, :group), :y => mean => :y), :y).group
+	scenario_names = sort(combine(groupby(pilots, :scenario), :y => mean => :y), :y).scenario
+	pilots.group_id = [findfirst(==(g), group_names) for g in pilots.group]
+	pilots.scenario_id = [findfirst(==(s), scenario_names) for s in pilots.scenario]
+	pilots
+end
+
+# ╔═╡ 09ecc9c7-7bd9-59a6-9db8-a8d89e729079
+md" ###### Figure 13.8. The success rates: lighter is better. The columns (scenarios) differ much more than the rows (groups)."
+
+# ╔═╡ 0da97ff8-6c9a-510f-8848-c1f43787c4aa
+let
+	f = Figure(; size=(900, 400))
+	ax = Axis(f[1, 1]; xticks=(1:8, String.(scenario_names)), yticks=(1:5, String.(group_names)))
+	hm = heatmap!(ax, pilots.scenario_id, pilots.group_id, pilots.y; colormap=:grays, colorrange=(0, 1))
+	Colorbar(f[1, 2], hm; label="Share of recoveries")
+	f
+end
+
+# ╔═╡ 7d59b96b-936a-5091-ab55-d5df574b9fef
+pilots_mm = fit(MixedModel, @formula(y ~ 1 + (1 | group) + (1 | scenario)), pilots; REML=true)
+
+# ╔═╡ 4abdb189-ee06-55ae-ad33-4fccf1c20391
+pilots_stan = "
+data {
+	int<lower=1> N;
+	int<lower=1> J;                          // number of treatment groups
+	int<lower=1> K;                          // number of scenarios
+	array[N] int<lower=1, upper=J> group;
+	array[N] int<lower=1, upper=K> scenario;
+	vector[N] y;
+}
+parameters {
+	real mu;
+	real<lower=0> sigma_g;
+	real<lower=0> sigma_d;
+	real<lower=0> sigma_y;
+	vector[J] eta_g;
+	vector[K] eta_d;
+}
+transformed parameters {
+	vector[J] g = sigma_g * eta_g;           // group effects
+	vector[K] d = sigma_d * eta_d;           // scenario effects
+}
+model {
+	eta_g ~ std_normal();
+	eta_d ~ std_normal();
+	sigma_g ~ normal(0, 1);
+	sigma_d ~ normal(0, 1);
+	y ~ normal(mu + g[group] + d[scenario], sigma_y);
+}";
+
+# ╔═╡ 7ac2cb46-fc7f-5d38-8d8d-c7568c3332dd
+pilots_sm = StanModel("pilots", pilots_stan);
+
+# ╔═╡ 94b22897-b2a5-5090-955a-ac98c15d3fcb
+begin
+	fit_pilots = stan(pilots_sm, Sample(; delta=0.99); data=(N=nrow(pilots), J=5, K=8, group=pilots.group_id,
+		scenario=pilots.scenario_id, y=pilots.y))
+	post_pilots = posterior_df(fit_pilots)
+	model_summary(post_pilots, [:mu, :sigma_g, :sigma_d, :sigma_y])
+end
+
+# ╔═╡ 1d802a9d-da03-5bd8-8884-0eba5dea818d
+md" ##### Earnings, height, ethnicity and age: intercepts and slopes that vary by ethnicity, by age group, and by their combination. The three respondents younger than 18 are left out."
+
+# ╔═╡ e8f0182b-066a-5c1b-906e-a003a841007e
+earn_age = dropmissing(earnings, :age_group);
+
+# ╔═╡ f32f81f8-93e4-5cb1-817d-32a88c9edfd6
+earn_age_mm = fit(MixedModel, @formula(log_earn ~ c_height + (1 + c_height | eth) + (1 + c_height | age_group) + (1 + c_height | eth & age_group)), earn_age; REML=true)
+
+# ╔═╡ 3052ac1a-89f0-57bd-bc7a-29b76046e875
+earn_age_stan = "
+functions {
+	// Intercepts and slopes of the groups, as deviations from the average: a row per group
+	matrix vary(vector sigma, matrix R, matrix eta) {
+		return (diag_pre_multiply(sigma, R) * eta)';
+	}
+}
+data {
+	int<lower=1> N;
+	array[N] int<lower=1, upper=4> eth;
+	array[N] int<lower=1, upper=3> age;
+	vector[N] x;
+	vector[N] y;
+	vector<lower=0>[2] prior_scale;
+}
+transformed data {
+	array[N] int cell;                       // combination of ethnicity and age group
+	for (i in 1:N) cell[i] = 3 * (eth[i] - 1) + age[i];
+}
+parameters {
+	vector[2] mu;
+	real<lower=0> sigma_y;
+	vector<lower=0>[2] sigma_eth;
+	vector<lower=0>[2] sigma_age;
+	vector<lower=0>[2] sigma_cell;
+	cholesky_factor_corr[2] R_eth;
+	cholesky_factor_corr[2] R_age;
+	cholesky_factor_corr[2] R_cell;
+	matrix[2, 4] eta_eth;
+	matrix[2, 3] eta_age;
+	matrix[2, 12] eta_cell;
+}
+transformed parameters {
+	matrix[4, 2] B_eth = vary(sigma_eth, R_eth, eta_eth);
+	matrix[3, 2] B_age = vary(sigma_age, R_age, eta_age);
+	matrix[12, 2] B_cell = vary(sigma_cell, R_cell, eta_cell);
+}
+model {
+	to_vector(eta_eth) ~ std_normal();
+	to_vector(eta_age) ~ std_normal();
+	to_vector(eta_cell) ~ std_normal();
+	R_eth ~ lkj_corr_cholesky(1);
+	R_age ~ lkj_corr_cholesky(1);
+	R_cell ~ lkj_corr_cholesky(1);
+	sigma_eth ~ normal(0, prior_scale);
+	sigma_age ~ normal(0, prior_scale);
+	sigma_cell ~ normal(0, prior_scale);
+	y ~ normal(mu[1] + B_eth[eth, 1] + B_age[age, 1] + B_cell[cell, 1]
+		+ (mu[2] + B_eth[eth, 2] + B_age[age, 2] + B_cell[cell, 2]) .* x, sigma_y);
+}
+generated quantities {
+	matrix[12, 2] B;                         // intercept and slope of each combination
+	for (j in 1:4) for (k in 1:3) B[3 * (j - 1) + k] = mu' + B_eth[j] + B_age[k] + B_cell[3 * (j - 1) + k];
+}";
+
+# ╔═╡ f1894797-3cb3-57f8-879a-09e63a44a03d
+earn_age_sm = StanModel("earn_age", earn_age_stan);
+
+# ╔═╡ d1c5dce7-cefa-5628-a737-f4e4fc4fd38d
+begin
+	fit_earn_age = stan(earn_age_sm, Sample(; delta=0.99); data=(N=nrow(earn_age), eth=earn_age.eth, age=Int.(earn_age.age_group),
+		x=earn_age.c_height, y=earn_age.log_earn, prior_scale=[1, 0.1]))
+	post_earn_age = posterior_df(fit_earn_age)
+	model_summary(post_earn_age, ["mu.1", "mu.2", "sigma_eth.1", "sigma_eth.2", "sigma_age.1", "sigma_age.2", "sigma_cell.1", "sigma_cell.2", "sigma_y"])
+end
+
+# ╔═╡ db274775-9391-513a-a2d0-d6f27c1b030d
+md" ###### Figure 13.10. The lines for each combination of ethnicity and age group, with 20 posterior draws."
+
+# ╔═╡ 52ef3345-2337-5d87-b539-6d77548b7445
+let
+	f = Figure(; size=(1200, 850))
+	x = collect(extrema(earn_age.c_height))
+	for k in 1:3, j in 1:4
+		ax = Axis(f[k, j]; title="$(eth_label[j]), $(age_label[k])", xlabel="height (inches from mean)", ylabel="log earnings",
+			limits=(x..., extrema(earn_age.log_earn)...))
+		d = earn_age[(earn_age.eth .== j) .& (earn_age.age_group .== k), :]
+		a, b = [post_earn_age[!, "B.$(3 * (j - 1) + k).$i"] for i in 1:2]
+		scatter!(ax, jitter.(d.c_height, 0.2), d.log_earn; color=:black, markersize=4)
+		for s in 1:200:4000
+			lines!(ax, x, a[s] .+ b[s] .* x; color=(:gray, 0.5))
+		end
+		lines!(ax, x, mean(a) .+ mean(b) .* x; color=:darkred, linewidth=2)
+	end
+	f
+end
+
+# ╔═╡ 41955e77-6ca7-500a-9b92-3ba0399bc935
+md"The Latin square data of figure 13.12 are not available."
 
 # ╔═╡ Cell order:
 # ╟─eb7ea04a-da52-4e69-ac3e-87dc7f014652
@@ -280,12 +692,12 @@ ranef(m4)
 # ╟─f5e62752-c0fb-42ea-aa9c-ec8a0f63528f
 # ╠═4813e99f-1509-477f-8a37-9a28ed928f47
 # ╠═3e0ba1e9-7e90-466c-80cb-e02e68bf7e64
-# ╠═94ef4d5a-04ec-4441-b15b-fe51404561b9
 # ╠═ed2e68eb-8322-41d7-834d-f1e6013b4524
 # ╠═7da793e3-e807-4309-9d6d-6a25c22439bd
 # ╠═144f7ad7-c18a-446c-a67c-de677c71baf9
 # ╟─42e94333-4cba-4c5e-b761-1bba53d7a8b3
 # ╠═3a3f151e-c225-499a-8560-c4c5e92b718d
+# ╠═94ef4d5a-04ec-4441-b15b-fe51404561b9
 # ╠═9e25248c-b9d2-4ffc-9cb8-cf0eb7344889
 # ╠═f85492aa-2518-401d-a514-e571cd738877
 # ╠═6a41a617-15b1-4800-bfac-f8a9535339f4
@@ -297,4 +709,61 @@ ranef(m4)
 # ╠═a5c3f328-27fd-409f-b739-b18736798d72
 # ╠═3c74730a-e1e8-47d6-b440-89714b826897
 # ╠═c62f1f59-7658-4146-81fe-74164410b87d
-# ╠═2f41ecfe-db40-4f7e-91bc-3f142ae1d395
+# ╟─7276b462-30c7-5b51-abc6-84acee0794d6
+# ╟─c5133b57-ea5b-5a52-8cfc-6d3805fed46c
+# ╠═5fcee020-725c-57e6-bb11-5d75d8df23ef
+# ╠═de41a946-3efc-5bac-bf22-6bc62fb7fe47
+# ╠═93d4b70f-c051-51b0-a72d-fe5992108ecf
+# ╟─34169857-fde1-5312-a002-600f2adfcf8f
+# ╠═16404eb1-0d6e-5973-9da1-4eef394c18c1
+# ╠═9129a289-6261-52ce-a768-be78b2c6ca8d
+# ╟─5e69d7f7-6eb6-582c-8f45-972fd32ec4ab
+# ╠═14c5f4de-10ff-5a15-ad7d-7e7a817a15b8
+# ╟─79f7be21-2682-5dc5-9981-d0602551fa8f
+# ╠═3a82a302-2893-5a25-9081-78bdc6532910
+# ╠═9065e812-711a-5bec-bd06-00235c308cad
+# ╟─5185badb-ccad-59e9-9da0-bad2220ef804
+# ╠═31063901-dd0a-53b8-befa-e69ac8fa2c3a
+# ╟─874eb5ba-d22e-552f-871b-bc688cae2ecc
+# ╟─21a9d06b-134c-555e-8bb8-d941859f170a
+# ╟─221430fd-b37a-57f0-8c2c-ebe7fd0e1e2f
+# ╟─905771b3-3580-572a-9240-7c09896c8be1
+# ╠═6acfe463-6e65-5079-b59b-9f50197bdb9d
+# ╠═bf2540ed-84f4-5ff7-8d35-4fb45dd0c4f5
+# ╟─a22e92d8-6c3f-57f7-a30a-3dc6af3946c7
+# ╠═364549f0-7235-5c1d-8e15-7c2aa1ef3566
+# ╠═3def352a-d2ec-5322-8c48-a7ff69e6c9d3
+# ╟─05acb010-62c4-5114-8a3e-df5a1a7c5022
+# ╠═919cd83a-85fa-52f1-b075-a801f87d0143
+# ╠═a3d73c5f-4c53-5ac8-9e8a-f10d6e3cbf28
+# ╠═13c3be82-1754-5528-a5e3-e22828d74007
+# ╟─3115657f-19a9-526b-80b8-736b5da05c0b
+# ╠═f5895bb8-c2cd-5b20-a5cb-820213372c78
+# ╠═fbba354b-6d50-5de0-9776-5b165df49814
+# ╟─c5c85b90-4215-5614-846e-d82eec860437
+# ╠═777522ea-b527-5134-84eb-dfd0925efa29
+# ╟─638f6570-712f-5b7f-a9a1-825b49a9a777
+# ╠═82650c77-1f96-5144-ad26-ce65c9beda8e
+# ╟─7e0bfc94-e020-5d0e-9dca-cd376b4383f1
+# ╠═674386b1-1cde-5445-9044-5d99faaffba0
+# ╟─8041be9f-83fb-57d8-8881-ad0b4dbc7416
+# ╠═f93ec117-4ab9-5451-b3f7-52471aacf596
+# ╟─626302fa-5804-573f-b173-ccf2384eb642
+# ╟─af3e3fd0-a8cb-569e-89a6-6f54d90eda74
+# ╠═1d67861c-aff5-5361-a55f-3062e8671ce8
+# ╠═0883cdeb-22da-5f41-9a70-57043288cf65
+# ╟─09ecc9c7-7bd9-59a6-9db8-a8d89e729079
+# ╠═0da97ff8-6c9a-510f-8848-c1f43787c4aa
+# ╠═7d59b96b-936a-5091-ab55-d5df574b9fef
+# ╠═4abdb189-ee06-55ae-ad33-4fccf1c20391
+# ╠═7ac2cb46-fc7f-5d38-8d8d-c7568c3332dd
+# ╠═94b22897-b2a5-5090-955a-ac98c15d3fcb
+# ╟─1d802a9d-da03-5bd8-8884-0eba5dea818d
+# ╠═e8f0182b-066a-5c1b-906e-a003a841007e
+# ╠═f32f81f8-93e4-5cb1-817d-32a88c9edfd6
+# ╠═3052ac1a-89f0-57bd-bc7a-29b76046e875
+# ╠═f1894797-3cb3-57f8-879a-09e63a44a03d
+# ╠═d1c5dce7-cefa-5628-a737-f4e4fc4fd38d
+# ╟─db274775-9391-513a-a2d0-d6f27c1b030d
+# ╠═52ef3345-2337-5d87-b539-6d77548b7445
+# ╟─41955e77-6ca7-500a-9b92-3ba0399bc935
