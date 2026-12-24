@@ -1,12 +1,12 @@
 # ARMCmdStanPluto.jl
 
-[![Notebooks](https://github.com/ARMJulia/ARMCmdStanPluto.jl/actions/workflows/Notebooks.yml/badge.svg)](https://github.com/ARMJulia/ARMCmdStanPluto.jl/actions/workflows/Notebooks.yml)
+[![Notebooks](https://github.com/ARMModelingJulia/ARMCmdStanPluto.jl/actions/workflows/Notebooks.yml/badge.svg)](https://github.com/ARMModelingJulia/ARMCmdStanPluto.jl/actions/workflows/Notebooks.yml)
 
 ## Purpose
 
 This project contains Pluto notebooks with Julia versions of the examples in ["Data Analysis Using Regression and Multilevel/Hierarchical Models" (`ARM`)](http://www.stat.columbia.edu/~gelman/arm/) by Andrew Gelman and Jennifer Hill. The notebooks are intended to be used in conjunction with the book and follow its R scripts chapter by chapter.
 
-The notebooks use Stan (the `cmdstan` executable) through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl). Support functions and datasets come from [ARMModeling.jl](https://github.com/ARMJulia/ARMModeling.jl), which is loaded by [ARMCmdStanPlutoSupport.jl](https://github.com/ARMJulia/ARMCmdStanPlutoSupport.jl). Plots use (Cairo)Makie.jl; least squares and maximum likelihood fits use GLM.jl and MixedModels.jl.
+The notebooks use Stan (the `cmdstan` executable) through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl). Support functions and datasets come from [ARMModeling.jl](https://github.com/ARMModelingJulia/ARMModeling.jl), which is loaded by [ARMCmdStanPlutoSupport.jl](https://github.com/ARMModelingJulia/ARMCmdStanPlutoSupport.jl). Plots use (Cairo)Makie.jl; least squares and maximum likelihood fits use GLM.jl and MixedModels.jl.
 
 This is work in progress: [`docs/Todo.md`](docs/Todo.md) lists what is there, what is missing and how the results compare with the R scripts.
 

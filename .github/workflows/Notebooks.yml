@@ -46,7 +46,7 @@ jobs:
           mkdir -p ~/.julia/dev
           ln -s "$GITHUB_WORKSPACE/$PROJECT" ~/.julia/dev/$PROJECT
           for p in ARMModeling ARMCmdStanPlutoSupport; do
-            git clone --depth 1 https://github.com/ARMJulia/$p.jl.git "$GITHUB_WORKSPACE/$p"
+            git clone --depth 1 https://github.com/ARMModelingJulia/$p.jl.git "$GITHUB_WORKSPACE/$p"
             ln -s "$GITHUB_WORKSPACE/$p" ~/.julia/dev/$p
           done
       - uses: julia-actions/setup-julia@v3
