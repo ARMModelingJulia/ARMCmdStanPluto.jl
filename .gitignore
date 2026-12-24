@@ -1,0 +1,10 @@
+Manifest.toml
+.DS_Store
+*.jl.cov
+*.jl.*.cov
+*.jl.mem
+tmp
+
+# Stray CmdStan output
+output.csv
+output_config.json
