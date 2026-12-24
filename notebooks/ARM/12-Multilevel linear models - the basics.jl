@@ -128,7 +128,7 @@ parameters {
   real mu_a;
   real<lower=0> sigma_a;
   real<lower=0> sigma_y;
-  vector<offset=mu_a, multiplier=sigma_a>[J] a; // county intercepts
+  vector[J] a; // county intercepts
 }
 model {
   mu_a ~ std_normal();
@@ -313,7 +313,7 @@ parameters {
   real<lower=0> sigma_a;
   real<lower=0> sigma_y;
   real mu_a;
-  vector<offset=mu_a, multiplier=sigma_a>[J] a;
+  vector[J] a;
 }
 model {
   beta ~ std_normal();

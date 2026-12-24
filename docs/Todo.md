@@ -4,6 +4,8 @@ The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOthe
 
 The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-1, lme4). They were not compared with the printed book page by page.
 
+The comparison of the Stan models with the reference estimates is on ARMModeling.jl's page [Results per chapter](https://github.com/ARMModelingJulia/ARMModeling.jl/blob/main/docs/src/results.md).
+
 ## Agrees with R
 
 - [x] 2: confidence interval of section 2.3 and the death penalty polls. The rest of the notebook has simulated examples only.
@@ -20,6 +22,8 @@ The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-
 - 12, 13: a radon measurement of 0 is replaced by 0.1 *before* taking the log. The notebooks set the log itself to 0.1 for all 69 measurements of 1 or less.
 - 12: the "no pooling" line now comes from a no pooling regression with a common slope. The error bars of the multilevel model are the posterior standard deviations; they were divided by the square root of the sample size again.
 - 12, 13: MixedModels.jl uses REML, the default of `lmer`.
+
+- 12, 13: the county intercepts of the Stan models are written directly as `a ~ normal(mu_a, sigma_a)`, without `offset` and `multiplier`. With them, one of the four chains sometimes got stuck at `sigma_a = 0` (R_hat about 1.5): in 3 of 40 runs of the model with `floor` and 1 of 40 without it. The direct form had none in 40 runs of each, and is faster.
 
 ## Differs from R
 
