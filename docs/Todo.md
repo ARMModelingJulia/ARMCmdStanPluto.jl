@@ -1,6 +1,6 @@
 # Todo: state of the notebooks
 
-The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 to 10 and 16 are new.
+The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 to 10, 14 and 16 to 20 are new.
 
 The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-1, lme4). They were not compared with the printed book page by page.
 
@@ -19,7 +19,11 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - [x] 10: the regression discontinuity models, the instrumental variables estimates and their adjusted standard errors (computed as in the script; `tsls` was not run).
 - [x] 12: complete pooling, no pooling, partial pooling without and with `floor`, and with uranium; the predictions of section 12.8.
 - [x] 13: varying intercepts and slopes, without and with uranium; the earnings models by ethnicity, and the flight simulator data.
+- [x] 14: the two models of section 14.1, and the unweighted and weighted averages.
 - [x] 16: the radon models and the predictions of section 16.6.
+- [x] 17: the radon, flight simulator and election models. MixedModels.jl was compared with `lmer` and `glmer`, because the scripts have only Bugs models.
+- [x] 18: the radon models, and the regressions and the maximum likelihood estimate for the censored weights. The Gibbs samplers in Julia agree with Stan.
+- [x] 19: the radon and flight simulator models, and the regression with centered predictors.
 
 ## Corrected
 
@@ -40,6 +44,9 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - 5, appendix A: the Stan model has `normal(0, 1)` priors. The estimates are close to those of `glm`.
 - 13: the earnings models with four ethnic groups have a singular fit in `lmer` and MixedModels.jl (a correlation of -1 or 1). The Stan models don't, and depend on the priors for the standard deviations.
 - 16: in Stan instead of Bugs. The script of section 16.5 uses `winter` without defining it; the notebook defines it from the month of the measurement.
+- 14: `candidate_effects.dat` and `election88.dta` are not available, so the earlier votes are not corrected for the candidates' home states.
+- 18: the social network data are not available, so 18.7 has simulated data.
+- 17: the police stops and the storable votes are not available, so 17.5 and 17.6 have simulated data. The robit model has 4 degrees of freedom instead of estimating them.
 - 12, 13: some Stan models have weak priors where the book's Bugs models have flat ones. The estimates are close to those of `lmer`.
 
 ## Still to write
@@ -48,7 +55,8 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - [ ] 13: the Latin square data of figure 13.12.
 - [ ] 9: figures 9.10 and 9.11 (no R script).
 - [ ] 10: figures 10.3 to 10.5 (birth weight data).
-- [ ] Chapters 11, 14, 15 and 17 to 25 have no notebook yet.
+- [x] 20: the CD4 model.
+- [ ] Chapters 11 and 21 to 25 have no notebook yet. Chapter 15 has no R scripts.
 
 ## Before the first registration
 
