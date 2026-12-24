@@ -1,6 +1,6 @@
 # Todo: state of the notebooks
 
-The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts.
+The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 and 7 are new.
 
 The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-1, lme4). They were not compared with the printed book page by page.
 
@@ -10,8 +10,10 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 
 - [x] 2: confidence interval of section 2.3 and the death penalty polls. The rest of the notebook has simulated examples only.
 - [x] 3: all regressions, the prediction interval and the external validation.
-- [x] 4: `earn ~ height`, 1192 people.
-- [x] 5: vote on income for 1992 and for every election from 1952 to 2000; switching wells on distance, and on distance and arsenic.
+- [x] 4: all regressions of sections 4.1, 4.2 and 4.4 to 4.7.
+- [x] 5: vote on income for 1992 and for every election from 1952 to 2000; all regressions, the error rates and the average predictive comparisons of the wells data (5.4 to 5.7); exercise 5.11, except 1964.
+- [x] 6: Poisson (also with overdispersion), probit and logistic regressions, and the two parts of the earnings model.
+- [x] 7: the regressions, the prediction interval for earnings, and the 1990 election: 247.7 Democratic districts (sd 2.9), as with R's `sim`.
 - [x] 12: complete pooling, no pooling, partial pooling without and with `floor`, and with uranium.
 - [x] 13: varying intercepts and slopes, without and with uranium.
 
@@ -28,17 +30,17 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 ## Differs from R
 
 - 13: for the model with uranium, `lmer` with its default optimizer stops early (REML criterion 2132.2, no variation between county intercepts). MixedModels.jl finds the better fit (2126.6), and so does `lmer` with `optimizer = "bobyqa"`.
+- 5, exercise 5.11: in 1964 no black respondent voted Republican, so `glm` has no finite estimate and R and Julia stop at different values. The Stan models have `normal(0, 2.5)` priors.
+- 6: the police stops and the storable votes are not available. The notebook has the roach data of chapter 8 and simulated votes instead.
 - 5, appendix A: the Stan model has `normal(0, 1)` priors. The estimates are close to those of `glm`.
 - 12, 13: the Stan models have weak priors where the book's Bugs models have flat ones. The estimates are close to those of `lmer`.
 
 ## Still to write
 
 - [ ] 2: weighted averages and the interval for a ratio by simulation (`2.3_CI.R`).
-- [ ] 4: sections 4.2 to 4.7.
-- [ ] 5: figures 5.8 to 5.11, and sections 5.5 to 5.8. Section 5.3 is only a heading.
 - [ ] 12: figures 12.5 and 12.6, and sections 12.6 and 12.8.
 - [ ] 13: figures 13.1 and 13.2, the Stan versions of the models with varying slopes, and sections 13.4 and 13.5.
-- [ ] Chapters 6 to 11, 14 and 16 to 25 have no notebook yet.
+- [ ] Chapters 8 to 11, 14 and 16 to 25 have no notebook yet.
 
 ## Before the first registration
 
