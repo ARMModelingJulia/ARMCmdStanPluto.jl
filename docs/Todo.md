@@ -1,6 +1,6 @@
 # Todo: state of the notebooks
 
-The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 to 10, 14 and 16 to 20 are new.
+The notebooks for chapters 2, 4, 5, 12 and 13 were copied from RegressionAndOtherStoriesCmdStanPluto.jl and corrected where they differed from the R scripts. Chapter 3 was rewritten to follow its R scripts; 6 to 11, 14 and 16 to 25 are new.
 
 The estimates were compared with the output of the R scripts (R 4.3.3, arm 1.13-1, lme4). They were not compared with the printed book page by page.
 
@@ -24,6 +24,13 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - [x] 17: the radon, flight simulator and election models. MixedModels.jl was compared with `lmer` and `glmer`, because the scripts have only Bugs models.
 - [x] 18: the radon models, and the regressions and the maximum likelihood estimate for the censored weights. The Gibbs samplers in Julia agree with Stan.
 - [x] 19: the radon and flight simulator models, and the regression with centered predictors.
+- [x] 20: the CD4 model.
+- [x] 21: the three radon models of section 21.7.
+- [x] 22: the analysis of variance table of the pilots.
+- [x] 23: the electric company models, for each grade and for all grades together, and two-stage least squares for Sesame Street.
+- [x] 24: the logistic regression for the dogs.
+- [x] 25: the regressions for the earnings.
+- [x] 11: the shares of smokers in figure 11.5.
 
 ## Corrected
 
@@ -55,8 +62,7 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 - [ ] 13: the Latin square data of figure 13.12.
 - [ ] 9: figures 9.10 and 9.11 (no R script).
 - [ ] 10: figures 10.3 to 10.5 (birth weight data).
-- [x] 20: the CD4 model.
-- [ ] Chapters 11 and 21 to 25 have no notebook yet. Chapter 15 has no R scripts.
+- [ ] Chapter 15 has no notebook: it has no R scripts.
 
 ## Before the first registration
 
