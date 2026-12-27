@@ -20,7 +20,10 @@ env:
 
 jobs:
   notebooks:
-    name: Notebooks
+    # The notebooks are split over 4 jobs that run in parallel, each on its own runner.
+    # Chapter 17 is by far the slowest (about 20 minutes), so it has a job to itself.
+    # A notebook that is not in one of the groups does not run: add new chapters here.
+    name: Chapters ${{ matrix.group.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -28,7 +31,13 @@ jobs:
       matrix:
         version:
           - '1'
+        group:
+          - { name: '02-10', notebooks: 'ARM/02,ARM/03,ARM/04,ARM/05,ARM/06,ARM/07,ARM/08,ARM/09,ARM/10' }
+          - { name: '11-16', notebooks: 'ARM/11,ARM/12,ARM/13,ARM/14,ARM/16' }
+          - { name: '17', notebooks: 'ARM/17' }
+          - { name: '18-25', notebooks: 'ARM/18,ARM/19,ARM/20,ARM/21,ARM/22,ARM/23,ARM/24,ARM/25' }
     env:
+      ARM_NOTEBOOKS: ${{ matrix.group.notebooks }}
       ARM_NTASKS: "4"
       # Chapter 17 needs more than the default 1200 seconds on GitHub's machines
       ARM_TIMEOUT: "3600"
@@ -57,7 +66,10 @@ jobs:
       - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
+      # One cache for the 4 jobs: they install the same project
       - uses: julia-actions/cache@v3
+        with:
+          include-matrix: false
       - name: Cache CmdStan
         id: cmdstan-cache
         uses: actions/cache@v6
@@ -81,6 +93,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: notebook-logs
+          name: notebook-logs-${{ matrix.group.name }}
           path: ${{ env.TMPDIR }}/**/*.log
           retention-days: 14
