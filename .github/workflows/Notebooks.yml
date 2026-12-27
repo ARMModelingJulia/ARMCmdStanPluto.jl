@@ -30,6 +30,8 @@ jobs:
           - '1'
     env:
       ARM_NTASKS: "4"
+      # Chapter 17 needs more than the default 1200 seconds on GitHub's machines
+      ARM_TIMEOUT: "3600"
       JULIA_NUM_GC_THREADS: "1"
       # test/runtests.jl writes one log per notebook under mktempdir()
       # (not a hidden folder: upload-artifact skips those)
