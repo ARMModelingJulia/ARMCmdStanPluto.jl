@@ -1,8 +1,28 @@
 ### A Pluto.jl notebook ###
-# v0.19.38
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
+
+# ╔═╡ cfc2f0f6-fb4f-584c-b96c-9c1460b9ecf0
+using Pkg
+
+# ╔═╡ a21b79ab-d6a4-5bd8-b461-dd5f08da495f
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ 03ad9c17-3307-5a85-9c2d-904779424759
+begin
+    # Specific to this notebook
+    using GLM
+    using MixedModels
+    using Random
+
+    # Graphics related
+    using CairoMakie
+
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ d3c796bb-35fa-5f4e-b4bb-50ec8103e472
 md"## 19-Debugging and speeding convergence."
@@ -24,26 +44,6 @@ html"""
 
 # ╔═╡ 4d8afa2b-3195-5089-85d1-06d4e33d5c7e
 md"###### A typical set of Julia packages to include in notebooks."
-
-# ╔═╡ cfc2f0f6-fb4f-584c-b96c-9c1460b9ecf0
-using Pkg
-
-# ╔═╡ a21b79ab-d6a4-5bd8-b461-dd5f08da495f
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ 03ad9c17-3307-5a85-9c2d-904779424759
-begin
-    # Specific to this notebook
-    using GLM
-    using MixedModels
-    using Random
-
-    # Graphics related
-    using CairoMakie
-
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ b1c06c80-ce1f-585d-9850-ce4532be122f
 md"""

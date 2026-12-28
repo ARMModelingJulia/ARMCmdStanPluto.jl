@@ -1,8 +1,27 @@
 ### A Pluto.jl notebook ###
-# v0.19.38
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
+
+# ╔═╡ aff6070e-83c1-5af2-8cd2-d33a59cf1969
+using Pkg
+
+# ╔═╡ fb3d3524-3f75-55f6-9f08-8106d90494ad
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ 43679c54-f043-513a-9ebe-f302260033af
+begin
+    # Specific to this notebook
+    using GLM
+    using Random
+
+    # Graphics related
+    using CairoMakie
+
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ 9d949351-877b-5851-b55a-036ce56486b8
 md"## 24-Model checking and comparison."
@@ -24,25 +43,6 @@ html"""
 
 # ╔═╡ 7a989c3f-8f9d-59be-a43b-f5d542102124
 md"###### A typical set of Julia packages to include in notebooks."
-
-# ╔═╡ aff6070e-83c1-5af2-8cd2-d33a59cf1969
-using Pkg
-
-# ╔═╡ fb3d3524-3f75-55f6-9f08-8106d90494ad
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ 43679c54-f043-513a-9ebe-f302260033af
-begin
-    # Specific to this notebook
-    using GLM
-    using Random
-
-    # Graphics related
-    using CairoMakie
-
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ 8abb91d5-48a0-53f6-9967-c062ab0b2607
 md"""
