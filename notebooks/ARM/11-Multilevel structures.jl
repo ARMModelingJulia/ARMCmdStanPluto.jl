@@ -1,8 +1,25 @@
 ### A Pluto.jl notebook ###
-# v0.19.38
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
+
+# ╔═╡ d3c23896-bc7a-5702-9d31-82c33175bff4
+using Pkg
+
+# ╔═╡ 1f91d7ac-ffb3-51ce-9ef1-1ba1d8bc5bab
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ a13ac7e6-f65e-5d2b-8da3-055160c6b845
+begin
+    # Specific to this notebook
+
+    # Graphics related
+    using CairoMakie
+
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ 46bfe11d-5b82-50dc-8d49-031cef4fb80e
 md"## 11-Multilevel structures."
@@ -24,23 +41,6 @@ html"""
 
 # ╔═╡ ad4c905d-54d0-5ac4-8753-3c79b63c878e
 md"###### A typical set of Julia packages to include in notebooks."
-
-# ╔═╡ d3c23896-bc7a-5702-9d31-82c33175bff4
-using Pkg
-
-# ╔═╡ 1f91d7ac-ffb3-51ce-9ef1-1ba1d8bc5bab
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ a13ac7e6-f65e-5d2b-8da3-055160c6b845
-begin
-    # Specific to this notebook
-
-    # Graphics related
-    using CairoMakie
-
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ 457d93d4-1d17-585b-8c3e-f2e5d9cb9f0f
 md"""

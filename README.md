@@ -48,6 +48,8 @@ julia> Pluto.run()
 
 The notebooks start with `Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))`, so they run inside this project's environment instead of Pluto's built-in package manager. This requires the project to be in `~/.julia/dev` as shown above.
 
+The notebook files are saved in the format of Pluto 1.1.2. Another version changes the version line, and possibly the places of cells, when it opens a notebook: see [Notebook file format](https://armmodelingjulia.github.io/ARMModeling.jl/dev/notebook_format/).
+
 ## Testing
 
 `test/runtests.jl` runs every notebook top to bottom, each in its own Julia process, and checks that every cell runs. It does not check the results.

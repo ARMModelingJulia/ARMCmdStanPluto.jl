@@ -1,8 +1,27 @@
 ### A Pluto.jl notebook ###
-# v0.19.38
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
+
+# ╔═╡ a64428af-f919-5a83-b0b5-0f500038ba16
+using Pkg
+
+# ╔═╡ 4c0d8734-f9af-5903-af5a-3da87ee78236
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ d2e0fbca-c326-54c3-ad7e-4085f40aafa5
+begin
+    # Specific to this notebook
+    using MixedModels
+    using Random
+
+    # Graphics related
+    using CairoMakie
+
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ 2d487342-b546-5962-8e03-4a79c146b215
 md"## 17-Multilevel linear and generalized linear models in Stan."
@@ -24,25 +43,6 @@ html"""
 
 # ╔═╡ 4fd969df-0ab7-5636-8fc3-6d30d5a6efcb
 md"###### A typical set of Julia packages to include in notebooks."
-
-# ╔═╡ a64428af-f919-5a83-b0b5-0f500038ba16
-using Pkg
-
-# ╔═╡ 4c0d8734-f9af-5903-af5a-3da87ee78236
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ d2e0fbca-c326-54c3-ad7e-4085f40aafa5
-begin
-    # Specific to this notebook
-    using MixedModels
-    using Random
-
-    # Graphics related
-    using CairoMakie
-
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ e9ce3cc7-c7f0-5cf6-a792-55cb279422c6
 md"""

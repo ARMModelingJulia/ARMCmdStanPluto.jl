@@ -1,8 +1,26 @@
 ### A Pluto.jl notebook ###
-# v0.19.38
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
+
+# ╔═╡ 07becf27-d0d8-5251-b69e-0c8118ecd293
+using Pkg
+
+# ╔═╡ 097ff738-801f-5d52-9fe8-4b0f28c94333
+Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
+
+# ╔═╡ f3407c7d-2f9b-5bc9-8688-febd360b4d87
+begin
+    # Specific to this notebook
+    using MixedModels
+
+    # Graphics related
+    using CairoMakie
+
+    # Include basic packages
+    using ARMCmdStanPlutoSupport
+end
 
 # ╔═╡ 7109ce8f-0607-5b83-a064-bca37104de1b
 md"## 14-Multilevel logistic regression."
@@ -24,24 +42,6 @@ html"""
 
 # ╔═╡ 67ddd001-e1bc-57d6-958d-0c7daa728e4d
 md"###### A typical set of Julia packages to include in notebooks."
-
-# ╔═╡ 07becf27-d0d8-5251-b69e-0c8118ecd293
-using Pkg
-
-# ╔═╡ 097ff738-801f-5d52-9fe8-4b0f28c94333
-Pkg.activate(expanduser("~/.julia/dev/ARMCmdStanPluto"))
-
-# ╔═╡ f3407c7d-2f9b-5bc9-8688-febd360b4d87
-begin
-    # Specific to this notebook
-    using MixedModels
-
-    # Graphics related
-    using CairoMakie
-
-    # Include basic packages
-    using ARMCmdStanPlutoSupport
-end
 
 # ╔═╡ 5856ba18-cca8-5200-9669-2ee735b3c78e
 md"""

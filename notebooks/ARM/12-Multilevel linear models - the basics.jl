@@ -1,29 +1,8 @@
 ### A Pluto.jl notebook ###
-# v0.19.38
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
-
-# ╔═╡ eb7ea04a-da52-4e69-ac3e-87dc7f014652
-md"## 12-Multilevel linear models: the basics."
-
-# ╔═╡ cf39df58-3371-4535-88e4-f3f6c0404500
-md" ###### Widen the cells."
-
-# ╔═╡ 0616ece8-ccf8-4281-bfed-9c1192edf88e
-html"""
-<style>
-    main {
-        margin: 0 auto;
-        max-width: 2000px;
-        padding-left: max(160px, 10%);
-        padding-right: max(160px, 15%);
-    }
-</style>
-"""
-
-# ╔═╡ 4755dab0-d228-41d3-934a-56f2863a5652
-md"###### A typical set of Julia packages to include in notebooks."
 
 # ╔═╡ 5084b8f0-65ac-4704-b1fc-2a9008132bd7
 using Pkg
@@ -45,6 +24,27 @@ begin
     # Include basic packages
     using ARMCmdStanPlutoSupport
 end
+
+# ╔═╡ eb7ea04a-da52-4e69-ac3e-87dc7f014652
+md"## 12-Multilevel linear models: the basics."
+
+# ╔═╡ cf39df58-3371-4535-88e4-f3f6c0404500
+md" ###### Widen the cells."
+
+# ╔═╡ 0616ece8-ccf8-4281-bfed-9c1192edf88e
+html"""
+<style>
+    main {
+        margin: 0 auto;
+        max-width: 2000px;
+        padding-left: max(160px, 10%);
+        padding-right: max(160px, 15%);
+    }
+</style>
+"""
+
+# ╔═╡ 4755dab0-d228-41d3-934a-56f2863a5652
+md"###### A typical set of Julia packages to include in notebooks."
 
 # ╔═╡ e157be84-f554-4e02-924b-f60334ab50bf
 md"### 12.2 Partial pooling with no predictor."
