@@ -66,4 +66,5 @@ The comparison of the Stan models with the reference estimates is on ARMModeling
 
 ## Before the first registration
 
-- [ ] Register ARMModeling.jl, then ARMCmdStanPlutoSupport.jl, and then remove `[sources]` from `Project.toml`.
+- [x] Register ARMModeling.jl.
+- [ ] Register ARMCmdStanPlutoSupport.jl (submitted), and then remove `[sources]` from `Project.toml`.

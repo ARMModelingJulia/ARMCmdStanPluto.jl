@@ -47,8 +47,8 @@ jobs:
       TMPDIR: ${{ github.workspace }}/nblogs
     steps:
       # The notebooks activate ~/.julia/dev/<project>: check it out and link it there.
-      # ARMModeling and ARMCmdStanPlutoSupport are cloned next to it until they are
-      # registered ([sources] in Project.toml); this needs both to be public.
+      # ARMCmdStanPlutoSupport is cloned next to it until it is registered
+      # ([sources] in Project.toml); this needs it to be public.
       - uses: actions/checkout@v7
         with:
           path: ${{ env.PROJECT }}
@@ -56,10 +56,8 @@ jobs:
         run: |
           mkdir -p ~/.julia/dev
           ln -s "$GITHUB_WORKSPACE/$PROJECT" ~/.julia/dev/$PROJECT
-          for p in ARMModeling ARMCmdStanPlutoSupport; do
-            git clone --depth 1 https://github.com/ARMModelingJulia/$p.jl.git "$GITHUB_WORKSPACE/$p"
-            ln -s "$GITHUB_WORKSPACE/$p" ~/.julia/dev/$p
-          done
+          git clone --depth 1 https://github.com/ARMModelingJulia/ARMCmdStanPlutoSupport.jl.git "$GITHUB_WORKSPACE/ARMCmdStanPlutoSupport"
+          ln -s "$GITHUB_WORKSPACE/ARMCmdStanPlutoSupport" ~/.julia/dev/ARMCmdStanPlutoSupport
       # Before the first use of Julia: without TMPDIR the cache step can't update the registry
       - name: Create the log folder
         run: mkdir -p "$TMPDIR"
