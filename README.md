@@ -18,10 +18,9 @@ The notebooks need:
 * Julia 1.11 or later.
 * A CmdStan installation (≥ 2.40). Point CmdStan.jl to it with `ENV["CMDSTAN"]` (or `ENV["JULIA_CMDSTAN_HOME"]`), e.g. in `~/.julia/config/startup.jl`; see the CmdStan.jl README for details.
 
-1. Until ARMModeling.jl and ARMCmdStanPlutoSupport.jl are registered, all three projects have to be next to each other in `~/.julia/dev`, without `.jl` in the folder names; `[sources]` in `Project.toml` points to them:
+1. ARMModeling.jl is registered, so step 2 installs it. Until ARMCmdStanPlutoSupport.jl is registered, it has to be next to this project in `~/.julia/dev`, without `.jl` in the folder names; `[sources]` in `Project.toml` points to it:
 
 ```
-~/.julia/dev/ARMModeling
 ~/.julia/dev/ARMCmdStanPlutoSupport
 ~/.julia/dev/ARMCmdStanPluto
 ```
