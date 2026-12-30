@@ -7,7 +7,7 @@
 
 This project contains Pluto notebooks with Julia versions of the examples in ["Data Analysis Using Regression and Multilevel/Hierarchical Models" (`ARM`)](http://www.stat.columbia.edu/~gelman/arm/) by Andrew Gelman and Jennifer Hill. The notebooks are intended to be used in conjunction with the book and follow its R scripts chapter by chapter.
 
-The notebooks use Stan (the `cmdstan` executable) through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl). Support functions and datasets come from [ARMModeling.jl](https://github.com/ARMModelingJulia/ARMModeling.jl), which is loaded by [ARMCmdStanPlutoSupport.jl](https://github.com/ARMModelingJulia/ARMCmdStanPlutoSupport.jl). Plots use (Cairo)Makie.jl; least squares and maximum likelihood fits use GLM.jl and MixedModels.jl.
+The notebooks use Stan (the `cmdstan` executable) through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl). Support functions and datasets come from [ARMModeling.jl](https://github.com/ARMModelingJulia/ARMModeling.jl); the functions for this sampler are an extension of it, which Julia loads when a notebook has `using ARMModeling, CmdStan`. Plots use (Cairo)Makie.jl; least squares and maximum likelihood fits use GLM.jl and MixedModels.jl.
 
 This is work in progress: [`docs/Todo.md`](docs/Todo.md) lists what is there, what is missing and how the results compare with the R scripts. A summary is in ARMModeling.jl's documentation: [Results per chapter](https://armmodelingjulia.github.io/ARMModeling.jl/dev/results/).
 
@@ -18,11 +18,10 @@ The notebooks need:
 * Julia 1.11 or later.
 * A CmdStan installation (≥ 2.40). Point CmdStan.jl to it with `ENV["CMDSTAN"]` (or `ENV["JULIA_CMDSTAN_HOME"]`), e.g. in `~/.julia/config/startup.jl`; see the CmdStan.jl README for details.
 
-1. ARMModeling.jl is registered, so step 2 installs it. Until ARMCmdStanPlutoSupport.jl is registered, it has to be next to this project in `~/.julia/dev`, without `.jl` in the folder names; `[sources]` in `Project.toml` points to it:
+1. Put this project in `~/.julia/dev`, without `.jl` in the folder name, because the notebooks activate it there:
 
 ```
-~/.julia/dev/ARMCmdStanPlutoSupport
-~/.julia/dev/ARMCmdStanPluto
+$ git clone https://github.com/ARMModelingJulia/ARMCmdStanPluto.jl.git ~/.julia/dev/ARMCmdStanPluto
 ```
 
 2. Install the dependencies:

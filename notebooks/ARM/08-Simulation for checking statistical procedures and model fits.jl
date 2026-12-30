@@ -22,7 +22,7 @@ begin
     using CairoMakie
 
     # Include basic packages
-    using ARMCmdStanPlutoSupport
+    using ARMModeling, CmdStan
 end
 
 # ╔═╡ c9449be3-23f5-580e-b90d-d98307965a9e
